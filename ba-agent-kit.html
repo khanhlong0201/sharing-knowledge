@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khánh Long — BA Agent Kit</title>
+<meta name="description" content="12 agent và 13 skill cho Business Analyst chạy trên Claude Code, Codex, Gemini: cổng duyệt, người soát khác người viết, soát lỗ hổng luồng trước khi giao Dev.">
+<meta property="og:title" content="Khánh Long — BA Agent Kit">
+<meta property="og:description" content="Đội 12 agent BA có cổng duyệt: viết spec, soát lỗ hổng luồng, so tài liệu với sản phẩm thật, nghiệm thu có bằng chứng.">
+<style>
+  :root {
+    --ground:#FBF9F3; --surface:#FFFFFF; --surface-2:#FFFDF7;
+    --ink:#201C15; --ink-soft:#5E5848; --line:#E7E1D4;
+    --yellow:#FFD24A; --yellow-deep:#9A6E06; --yellow-soft:#FFF0C2;
+    --purple:#6D4AFF; --purple-soft:#ECE7FF; --purple-ink:#3E2BA8;
+    --green-soft:#E3F4E8; --green-ink:#1E6B38; --red-soft:#FDE8E4; --red-ink:#A2321F;
+    --node-border:#201C15; --shadow:rgba(32,28,21,.9);
+    --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+    --display:ui-rounded,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground:#141219; --surface:#1E1B26; --surface-2:#232030;
+      --ink:#F3EFE6; --ink-soft:#B3AB9C; --line:#322E3D;
+      --yellow:#FFD24A; --yellow-deep:#F0C23A; --yellow-soft:#39321C;
+      --purple:#A48BFF; --purple-soft:#2A2340; --purple-ink:#CDBEFF;
+      --green-soft:#1B3325; --green-ink:#8FD9A8; --red-soft:#3A1F1A; --red-ink:#F2A493;
+      --node-border:#0C0B10; --shadow:rgba(0,0,0,.75);
+    }
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; scroll-padding-top:70px; }
+  body { margin:0; background:var(--ground); color:var(--ink);
+    font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 18px 70px; }
+  a { color:var(--purple-ink); }
+
+  .bar { position:sticky; top:0; z-index:5; background:color-mix(in srgb,var(--ground) 94%,transparent);
+    backdrop-filter:blur(8px); border-bottom:1.5px solid var(--line); }
+  .bar-in { max-width:1080px; margin:0 auto; padding:10px 18px; display:flex; align-items:center; gap:14px; }
+  .brand { font-family:var(--display); font-weight:800; text-decoration:none; color:var(--ink); white-space:nowrap; }
+  nav { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; }
+  nav::-webkit-scrollbar { display:none; }
+  nav a { flex:none; text-decoration:none; color:var(--ink); font-size:.84rem; font-weight:600;
+    padding:5px 11px; border:1.5px solid var(--line); border-radius:999px; background:var(--surface); }
+  nav a:hover { border-color:var(--node-border); background:var(--yellow); color:#201C15; }
+
+  header.hero { padding:64px 0 34px; text-align:center; }
+  .eyebrow { font-family:var(--mono); font-size:.78rem; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--yellow-deep); font-weight:700; margin:0 0 14px; }
+  h1 { font-family:var(--display); font-size:clamp(2.1rem,5.6vw,3.6rem); font-weight:800; letter-spacing:-.02em;
+    margin:0 0 14px; line-height:1.08; text-wrap:balance; }
+  .hl { position:relative; z-index:0; white-space:nowrap; }
+  .hl::after { content:""; position:absolute; left:-4px; right:-4px; bottom:.08em; height:.42em;
+    background:var(--yellow); z-index:-1; border-radius:3px; transform:rotate(-1deg); }
+  .lead { max-width:64ch; margin:0 auto; color:var(--ink-soft); font-size:1.1rem; text-wrap:balance; }
+  .cta { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:26px; }
+  .btn { display:inline-block; text-decoration:none; font-weight:700; padding:11px 20px; border-radius:12px;
+    border:2px solid var(--node-border); color:#201C15; background:var(--yellow); box-shadow:3px 3px 0 var(--shadow); }
+  .btn.alt { background:var(--surface); color:var(--ink); }
+  .btn:hover { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--shadow); }
+  .stats { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:30px; }
+  .stat { background:var(--surface); border:1.5px solid var(--line); border-radius:12px; padding:9px 16px; color:var(--ink-soft); font-size:.88rem; }
+  .stat b { font-family:var(--display); font-size:1.35rem; color:var(--ink); margin-right:5px; }
+
+  section { padding:46px 0 8px; }
+  h2 { font-family:var(--display); font-size:clamp(1.5rem,3.4vw,2.1rem); letter-spacing:-.01em; margin:0 0 8px; line-height:1.2; }
+  .sub { color:var(--ink-soft); margin:0 0 22px; max-width:70ch; }
+  .kicker { font-family:var(--mono); font-size:.74rem; letter-spacing:.16em; text-transform:uppercase; color:var(--purple-ink); font-weight:700; margin:0 0 6px; }
+
+  .card { background:var(--surface); border:1.5px solid var(--line); border-radius:14px; padding:18px; }
+  .grid { display:grid; gap:14px; }
+  .g2 { grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  .g3 { grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); }
+  .card h3 { font-family:var(--display); font-size:1.08rem; margin:0 0 6px; }
+  .card p { margin:0; color:var(--ink-soft); font-size:.95rem; }
+  code { font-family:var(--mono); font-size:.86em; background:var(--purple-soft); color:var(--purple-ink); padding:1px 6px; border-radius:6px; }
+
+  /* một ngày */
+  .day { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+  .day li { display:grid; grid-template-columns:92px 1fr; gap:14px; align-items:start; }
+  .day time { font-family:var(--mono); font-weight:700; font-size:.9rem; padding:12px 0 0; color:var(--yellow-deep); text-align:right; }
+  .day .card { padding:14px 16px; }
+  .day .cmd { display:inline-block; margin-bottom:4px; }
+
+  /* so sánh */
+  table { width:100%; border-collapse:collapse; background:var(--surface); border:1.5px solid var(--line); border-radius:14px; overflow:hidden; font-size:.93rem; }
+  th, td { text-align:left; padding:11px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-family:var(--display); background:var(--surface-2); font-size:.92rem; }
+  tr:last-child td { border-bottom:0; }
+  td.yes { color:var(--green-ink); font-weight:600; }
+  td.no { color:var(--red-ink); }
+  .scroll { overflow-x:auto; border-radius:14px; }
+  .scroll table { min-width:640px; }
+
+  /* giai đoạn */
+  .phase { border-left:5px solid var(--purple); }
+  .phase .n { font-family:var(--mono); font-size:.75rem; font-weight:700; color:var(--purple-ink); letter-spacing:.1em; }
+  .phase ul { margin:8px 0 0; padding-left:18px; font-size:.92rem; color:var(--ink-soft); }
+  .phase li b { color:var(--ink); font-weight:600; }
+
+  /* skill */
+  .group { margin-top:18px; }
+  .group h3 { font-family:var(--display); font-size:1.05rem; margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+  .tag { font-family:var(--mono); font-size:.7rem; padding:2px 8px; border-radius:999px; background:var(--yellow-soft); color:var(--yellow-deep); font-weight:700; }
+  .skill { display:flex; flex-direction:column; gap:4px; }
+  .skill .name { font-family:var(--mono); font-weight:700; font-size:.92rem; }
+  .new { font-family:var(--mono); font-size:.66rem; font-weight:700; color:var(--green-ink); background:var(--green-soft); padding:1px 7px; border-radius:999px; margin-left:6px; vertical-align:middle; }
+
+  /* cổng */
+  .gates { display:grid; grid-template-columns:1fr auto 1fr auto 1fr; gap:10px; align-items:stretch; }
+  .gate { text-align:left; }
+  .gate .num { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--yellow); color:#201C15; font-weight:800; border:2px solid var(--node-border); margin-bottom:8px; }
+  .arrow { align-self:center; font-size:1.4rem; color:var(--ink-soft); }
+  .gate ul { margin:6px 0 0; padding-left:18px; color:var(--ink-soft); font-size:.92rem; }
+
+  /* ví dụ */
+  .proof { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .proof .big { font-family:var(--display); font-size:2.2rem; font-weight:800; line-height:1; }
+  .proof .card p { margin-top:6px; }
+
+  .rules { list-style:none; padding:0; margin:0; display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  .rules li { background:var(--surface); border:1.5px solid var(--line); border-radius:12px; padding:12px 14px; font-size:.94rem; }
+  .rules b { display:block; font-family:var(--display); margin-bottom:2px; }
+
+  details { background:var(--surface); border:1.5px solid var(--line); border-radius:12px; padding:2px 16px; margin-bottom:10px; }
+  summary { cursor:pointer; font-weight:700; padding:12px 0; font-family:var(--display); }
+  details p { margin:0 0 14px; color:var(--ink-soft); }
+
+  .final { text-align:center; margin-top:40px; padding:36px 18px; border:2px solid var(--node-border); border-radius:18px; background:var(--yellow-soft); box-shadow:4px 4px 0 var(--shadow); }
+  .final h2 { margin-bottom:6px; }
+  footer { margin-top:50px; padding-top:16px; border-top:1.5px solid var(--line); font-family:var(--mono); font-size:.78rem; color:var(--ink-soft); display:flex; flex-wrap:wrap; gap:8px 18px; justify-content:space-between; }
+
+  @media (max-width:760px) {
+    .gates { grid-template-columns:1fr; }
+    .arrow { transform:rotate(90deg); justify-self:center; }
+    .day li { grid-template-columns:1fr; gap:4px; }
+    .day time { text-align:left; padding:0; }
+    .bar .brand { display:none; }
+    header.hero { padding-top:40px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bar"><div class="bar-in">
+  <a class="brand" href="#top">BA Agent Kit</a>
+  <nav aria-label="Mục lục">
+    <a href="#ngay">Một ngày</a>
+    <a href="#so-sanh">So sánh</a>
+    <a href="#agent">12 agent</a>
+    <a href="#skill">13 skill</a>
+    <a href="#cong">Hai cổng</a>
+    <a href="#vi-du">Ví dụ thật</a>
+    <a href="#cai-dat">Cài đặt</a>
+    <a href="#faq">Hỏi đáp</a>
+  </nav>
+</div></div>
+
+<div class="wrap" id="top">
+
+<header class="hero">
+  <p class="eyebrow">Khánh Long — BA Agent Kit</p>
+  <h1>Giao việc một lần.<br>Cả <span class="hl">đội BA</span> làm và tự soát.</h1>
+  <p class="lead">12 agent và 13 skill cho Business Analyst, chạy trên Claude Code, Codex và Gemini. Bạn chốt phạm vi một lần, đội agent viết spec, vẽ luồng, dựng mockup, tách story. Một agent khác soát lại, rồi trả bạn Báo Cáo Nghiệm Thu có bằng chứng.</p>
+  <div class="cta">
+    <a class="btn" href="#skill">Xem bộ skill</a>
+    <a class="btn alt" href="#cai-dat">Cài vào máy</a>
+  </div>
+  <div class="stats">
+    <span class="stat"><b>12</b>agent theo 5 giai đoạn</span>
+    <span class="stat"><b>13</b>skill</span>
+    <span class="stat"><b>3</b>script soát bằng máy</span>
+    <span class="stat"><b>2</b>cổng duyệt</span>
+    <span class="stat"><b>14</b>mục Feature Spec chuẩn</span>
+  </div>
+</header>
+
+<section id="ngay">
+  <p class="kicker">Dùng thế nào</p>
+  <h2>Một ngày làm việc với bộ kit</h2>
+  <p class="sub">Mỗi việc lặp lại trong ngày của BA có một lệnh riêng. Lệnh nào cũng dừng lại hỏi khi thiếu thông tin, không tự đoán.</p>
+  <ol class="day">
+    <li><time>08:30</time><div class="card"><code class="cmd">/ba-meet</code><p>Dán transcript buổi họp hôm qua. Nhận lại một note họp gồm quyết định, rủi ro, việc cần làm và email recap. Mục nào cũng trích kèm câu gốc, câu kiểu "chắc nên xem lại" thì thành câu hỏi treo chứ không thành việc có người nhận.</p></div></li>
+    <li><time>09:30</time><div class="card"><code class="cmd">làm feature …</code><p>Agent viết spec dựng Feature Spec 14 mục: Business Rule, Functional Requirement, Acceptance Criteria đủ sâu (tạo, sửa, xoá, quyền, audit). Script kiểm mã đứt số và truy vết hụt trước khi báo xong.</p></div></li>
+    <li><time>11:00</time><div class="card"><code class="cmd">/ba-gap</code><p>Trước khi vẽ sơ đồ và tách story: soát feature còn thiếu luồng nào. Trạng thái vào được mà không ra được, có Tạm khoá mà không có Mở khoá, nhánh lỗi chưa phủ, các bản tài liệu cùng feature nói ngược nhau.</p></div></li>
+    <li><time>14:00</time><div class="card"><code class="cmd">/ba-ask</code><p>Dev hỏi "trạng thái này đổi khi nào?". Trả lời ngay trong chat, có sơ đồ luồng dạng chữ và nguồn từng ý. Phần nào tài liệu chưa có thì nói thẳng "nguồn không ghi".</p></div></li>
+    <li><time>16:00</time><div class="card"><code class="cmd">/ba-doc-drift</code><p>Trước sprint review: so spec với bản đang chạy trên môi trường DEV. Mỗi điểm được gắn một nhãn: Khớp, Thiếu, Lệch, Thừa hoặc Không kiểm được. Mặc định sản phẩm thật thắng tài liệu.</p></div></li>
+    <li><time>17:00</time><div class="card"><code class="cmd">ba-change-request</code><p>PO đổi một luật. Phân loại A/B, phân tích tác động 6 chiều. Script liệt kê mọi note đang trỏ tới spec bị đổi để không sót chỗ cần sửa.</p></div></li>
+  </ol>
+</section>
+
+<section id="so-sanh">
+  <p class="kicker">Vì sao cần</p>
+  <h2>Cùng một việc, ba cách làm</h2>
+  <p class="sub">Prompt rời hợp với việc làm một lần. Việc BA lặp lại hằng tuần cần thêm luật, cổng duyệt và người soát.</p>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Prompt rời trong chat</th><th>Skill lẻ</th><th>BA Agent Kit</th></tr></thead>
+    <tbody>
+      <tr><td>Bối cảnh dự án</td><td class="no">Dán tay mỗi lần</td><td>Skill tự đọc</td><td class="yes">Profile và luật dự án nạp sẵn</td></tr>
+      <tr><td>Khung tài liệu</td><td class="no">Mỗi lần một kiểu</td><td>Có template</td><td class="yes">14 mục cố định, script kiểm</td></tr>
+      <tr><td>Thiếu thông tin</td><td class="no">AI tự điền cho trơn</td><td>Tuỳ skill</td><td class="yes">Hỏi tối đa 3 câu, có khuyến nghị</td></tr>
+      <tr><td>Ai soát</td><td class="no">Không ai</td><td>Bạn tự soát</td><td class="yes">Agent khác người viết, tối đa 2 vòng sửa</td></tr>
+      <tr><td>Lỗ hổng giữa các tài liệu</td><td class="no">Không thấy</td><td class="no">Soát từng file</td><td class="yes">So chéo mọi note cùng feature</td></tr>
+      <tr><td>Ghi lên Jira, Confluence</td><td>Tự copy</td><td>Có thể ghi thẳng</td><td class="yes">Chỉ ghi khi bạn duyệt từng lần</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="agent">
+  <p class="kicker">Đội ngũ</p>
+  <h2>12 agent, 5 giai đoạn</h2>
+  <p class="sub">Mỗi agent sở hữu một loại đầu ra và một bộ template. Agent soát không bao giờ là agent viết.</p>
+  <div class="grid g3">
+    <div class="card phase"><span class="n">GIAI ĐOẠN 1: KHỞI ĐỘNG</span><h3>Bóc yêu cầu thô</h3>
+      <ul><li><b>elicitation-analyst</b>: project brief, stakeholder RACI, glossary, kế hoạch khơi gợi</li></ul></div>
+    <div class="card phase"><span class="n">GIAI ĐOẠN 2: KẾ HOẠCH</span><h3>Chia phạm vi</h3>
+      <ul><li><b>requirement-analyst</b>: Epic, Feature list, Gap Analysis</li><li><b>sprint-planner</b>: release plan theo capacity thật, có cả phần KHÔNG làm</li></ul></div>
+    <div class="card phase"><span class="n">GIAI ĐOẠN 3: THỰC THI</span><h3>Viết và vẽ</h3>
+      <ul><li><b>feature-spec-writer</b>: Feature Spec 14 mục</li><li><b>process-modeler</b>: luồng và sơ đồ trạng thái draw.io</li><li><b>ui-mockup-designer</b>: mockup HTML chạy được</li><li><b>mockup-reviewer</b>: soát mockup với spec hai chiều</li><li><b>user-story-writer</b>: tách story, sub-task</li></ul></div>
+    <div class="card phase"><span class="n">GIAI ĐOẠN 4: NGHIỆM THU</span><h3>Soát trước và sau khi đẩy</h3>
+      <ul><li><b>reviewer</b>: 5 checklist theo loại tài liệu</li><li><b>publish-verifier</b>: kiểm trang đã đẩy, chỉ đọc</li><li><b>uat-planner</b>: kịch bản UAT trace 1-1 với AC</li></ul></div>
+    <div class="card phase"><span class="n">GIAI ĐOẠN 5: VẬN HÀNH</span><h3>Sau golive</h3>
+      <ul><li><b>requirement-analyst</b>: đánh giá giải pháp, phân loại thay đổi, metrics</li></ul></div>
+    <div class="card phase"><span class="n">CỔNG DUYỆT</span><h3>Người giám sát</h3>
+      <ul><li><b>po-supervisor</b>: duyệt thay bạn các mục đảo được, soát lệch đầu ra so với bản chốt. Chỉ đọc. 8 giới hạn cứng luôn về bạn.</li></ul></div>
+  </div>
+</section>
+
+<section id="skill">
+  <p class="kicker">Đồ nghề</p>
+  <h2>13 skill, chia 5 nhóm</h2>
+  <p class="sub">Skill là quy trình đóng gói: phải đọc gì, luật nào không được vượt, đầu ra theo khung nào, khi nào dừng hỏi.</p>
+
+  <div class="group"><h3><span class="tag">CỔNG</span> Điều phối và duyệt</h3>
+    <div class="grid g3">
+      <div class="card skill"><span class="name">ba-workflow</span><p>Phân cỡ S/M/L/XL, bản chốt duyệt một lần, Báo Cáo Nghiệm Thu có khối Đọc nhanh.</p></div>
+      <div class="card skill"><span class="name">ba-squad</span><p>Chia task cho nhiều agent chạy song song, mỗi đầu ra có người soát, bảng giám sát trên trình duyệt.</p></div>
+      <div class="card skill"><span class="name">ba-hop</span><p>Phòng họp nhiều vai trước khi làm việc lớn. Chỉ mở khi bạn gõ lệnh.</p></div>
+    </div></div>
+
+  <div class="group"><h3><span class="tag">VIẾT</span> Tạo tài liệu</h3>
+    <div class="grid g3">
+      <div class="card skill"><span class="name">ba-feature-spec</span><p>Feature Spec 14 mục, AC sinh từ bảng dữ liệu, script kiểm trước khi phát hành.</p></div>
+      <div class="card skill"><span class="name">ba-mockup-kit</span><p>Bộ component HTML cho màn quản trị: bảng, bộ lọc, modal, badge trạng thái, màn rỗng.</p></div>
+      <div class="card skill"><span class="name">ba-uat</span><p>Acceptance Criteria thành kịch bản UAT bằng ngôn ngữ người dùng cuối.</p></div>
+      <div class="card skill"><span class="name">ba-reverse-doc<span class="new">MỚI</span></span><p>Tài liệu cũ, ảnh màn hình hoặc code thành Feature Spec nháp. Mỗi luật gắn nhãn tin cậy và mã nguồn.</p></div>
+      <div class="card skill"><span class="name">ba-meet<span class="new">MỚI</span></span><p>Transcript họp thành một note: quyết định, rủi ro, việc cần làm, recap. Không có câu gốc thì không tạo mục.</p></div>
+    </div></div>
+
+  <div class="group"><h3><span class="tag">SOÁT</span> Tìm lỗ hổng</h3>
+    <div class="grid g3">
+      <div class="card skill"><span class="name">ba-gap<span class="new">MỚI</span></span><p>Feature còn thiếu luồng gì. Script soát bảng trạng thái, sau đó đọc chéo mọi note cùng feature.</p></div>
+      <div class="card skill"><span class="name">ba-doc-drift<span class="new">MỚI</span></span><p>So tài liệu với sản phẩm đang chạy: Khớp, Thiếu, Lệch, Thừa, Không kiểm được.</p></div>
+      <div class="card skill"><span class="name">ba-ask<span class="new">MỚI</span></span><p>Hỏi nghiệp vụ đang chạy thế nào. Trả lời có sơ đồ chữ và nguồn từng ý, chỉ đọc.</p></div>
+    </div></div>
+
+  <div class="group"><h3><span class="tag">THAY ĐỔI</span> Kiểm soát phạm vi</h3>
+    <div class="grid g3">
+      <div class="card skill"><span class="name">ba-change-request</span><p>Phân loại A/B, phân tích tác động 6 chiều, script liệt kê note bị ảnh hưởng.</p></div>
+    </div></div>
+
+  <div class="group"><h3><span class="tag">ĐỒNG BỘ</span> Đẩy lên công cụ team</h3>
+    <div class="grid g3">
+      <div class="card skill"><span class="name">ba-jira-confluence-sync</span><p>Đẩy spec lên Confluence, tạo story và sub-task, log work. Mỗi lần ghi đều chờ bạn duyệt.</p></div>
+    </div></div>
+</section>
+
+<section id="cong">
+  <p class="kicker">Cách vận hành</p>
+  <h2>Mỗi task đi qua hai cổng</h2>
+  <p class="sub">Bạn chỉ quyết những điều mình nhìn thấy: phạm vi, hành vi, quyền, trạng thái, luật nghiệp vụ. Còn cách trình bày, đánh mã, bố cục thì agent tự quyết và ghi lại để bạn đảo được.</p>
+  <div class="gates">
+    <div class="card gate"><span class="num">1</span><h3>Cổng tiếp nhận</h3>
+      <ul><li>Phân cỡ theo tác động</li><li>Tìm trong nguồn trước khi hỏi</li><li>Mỗi lượt hỏi ≤ 3 câu A/B, kèm khuyến nghị</li><li>Bạn gõ <code>duyệt</code> một lần</li></ul></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="card gate"><span class="num">2</span><h3>Làm và soát</h3>
+      <ul><li>Agent viết theo bản chốt</li><li>Agent khác soát chất lượng</li><li>Người giám sát soát lệch so với bản chốt</li><li>Sửa tối đa 2 vòng</li></ul></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="card gate"><span class="num">3</span><h3>Cổng nghiệm thu</h3>
+      <ul><li>Không báo xong khi chưa có bằng chứng chạy</li><li>Báo Cáo Nghiệm Thu có khối Đọc nhanh</li><li>Gợi ý cải thiện, bạn chọn bằng <code>cải thiện CT1</code></li></ul></div>
+  </div>
+</section>
+
+<section id="vi-du">
+  <p class="kicker">Chạy thật</p>
+  <h2>Lần chạy <code>/ba-gap</code> đầu tiên trên một feature đang làm</h2>
+  <p class="sub">Feature đã có bảng trạng thái chỉnh chu. Soát từng file thì sạch. Đặt 5 note cùng feature cạnh nhau thì lộ ra các bản đang nói ngược nhau.</p>
+  <div class="proof">
+    <div class="card"><div class="big">0</div><p>lỗi khi script soát riêng bảng trạng thái của spec: bảng tự khớp hai chiều.</p></div>
+    <div class="card"><div class="big">5</div><p>note cùng feature được gom bằng script truy vết liên kết và tìm theo mã: spec, kịch bản demo, bảng mapping, epic, note tổng hợp.</p></div>
+    <div class="card"><div class="big">3</div><p>mâu thuẫn giữa các bản. Ví dụ: một trạng thái có được chuyển thẳng sang trạng thái kết thúc không? Hai bản nói được, ba bản nói không.</p></div>
+    <div class="card"><div class="big">2</div><p>vòng soát độc lập. Vòng 1 bắt được 2 mâu thuẫn người viết bỏ sót. Vòng 2 xác nhận mọi số dòng trích dẫn đều đúng.</p></div>
+  </div>
+</section>
+
+<section id="luat">
+  <p class="kicker">Luật cứng</p>
+  <h2>Những điều bộ kit không làm</h2>
+  <ul class="rules">
+    <li><b>Không bịa</b>Mỗi phát hiện có hai vế: chỗ đã thấy (file và dòng) và những gì đã tìm mà không thấy.</li>
+    <li><b>Không tự ghi lên công cụ team</b>Jira, Confluence, Plane chỉ được ghi khi bạn duyệt, nêu rõ đích và nội dung.</li>
+    <li><b>Không vượt phạm vi BA</b>Không viết Data Model, ERD hay API Contract. Sơ đồ trong spec vẽ bằng draw.io.</li>
+    <li><b>Không viết lại AC Dev đang làm</b>Chỉ thêm AC mới hoặc gạch ngang, không đánh số lại.</li>
+    <li><b>Không tự chấm đạt</b>Người viết không nghiệm thu đầu ra của chính mình.</li>
+    <li><b>Không sửa hộ khi soát</b>Skill soát chỉ báo. Sửa hay không là bạn quyết.</li>
+  </ul>
+</section>
+
+<section id="cai-dat">
+  <p class="kicker">Cài vào đâu</p>
+  <h2>Một nguồn, ba công cụ</h2>
+  <p class="sub">Repo giữ hai lớp: <code>definitions/</code> là yêu cầu của bạn, <code>claude-ba/</code> là bộ agent và skill dựng từ yêu cầu đó. Script sync đưa bộ này vào máy, không xoá gì ở đích.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Claude Code</h3><p>Agent vào <code>~/.claude/agents</code>, skill và profile BA vào vault Obsidian. Chạy <code>scripts\sync.ps1 -Mode Preview</code> rồi <code>-Mode Sync</code>.</p></div>
+    <div class="card"><h3>Codex</h3><p>Mở repo, Codex đọc <code>AGENTS.md</code> và chạy cùng quy trình hai cổng, cùng thư mục run.</p></div>
+    <div class="card"><h3>Gemini</h3><p>Mở repo, Gemini đọc <code>GEMINI.md</code>. Đổi công cụ giữa chừng thì đưa thư mục run để làm tiếp.</p></div>
+  </div>
+</section>
+
+<section id="faq">
+  <p class="kicker">Hỏi đáp</p>
+  <h2>Câu hỏi thường gặp</h2>
+  <details><summary>Bộ kit có thay được BA không?</summary><p>Không. Bộ kit làm phần lặp lại: gõ khung, tra luật, đánh mã, đối chiếu. Phần quyết định (phạm vi, luật nghiệp vụ, ưu tiên) luôn dừng lại chờ bạn chốt.</p></details>
+  <details><summary>Dùng trên ChatGPT hay claude.ai bản web được không?</summary><p>Không trọn vẹn. Bộ kit cần agent đọc và ghi file, chạy script, gọi agent con. Những việc đó cần công cụ chạy trên máy như Claude Code, Codex hoặc Gemini CLI.</p></details>
+  <details><summary>Nhiều skill có tốn token không?</summary><p>Mô tả của mọi skill được nạp vào đầu mỗi phiên. Vì vậy bộ kit giữ 13 skill có tên riêng ba-, gắn vào vault làm việc chứ không gắn toàn máy, và skill nào không dùng nữa thì gỡ khỏi vault.</p></details>
+  <details><summary>Team khác lấy về dùng được không?</summary><p>Được, nhưng nên sửa trước khi dùng. Profile, template và luật dự án là của một team cụ thể. Cách nên làm là giữ khung hai lớp, viết lại <code>definitions/</code> theo team mình, rồi dựng lại agent và skill.</p></details>
+  <details><summary>Repo có công khai không?</summary><p>Repo để private vì chứa bối cảnh dự án thật. Muốn xem cấu trúc hay trao đổi cách dựng, liên hệ qua trang hồ sơ bên dưới.</p></details>
+</section>
+
+<div class="final">
+  <h2>Bớt gõ khung, dành thời gian để nghĩ.</h2>
+  <p class="sub" style="margin:0 auto 18px">Bộ kit đang chạy hằng ngày cho một team 3 BA làm Agile Scrum.</p>
+  <div class="cta" style="margin-top:0">
+    <a class="btn" href="/portfolio">Hồ sơ Khánh Long</a>
+    <a class="btn alt" href="/">Các trang chia sẻ khác</a>
+  </div>
+</div>
+
+<footer>
+  <span>Khánh Long — BA Agent Kit, 12/2026</span>
+  <span>Nguồn: repo khanhlong-ba-agent-kit (private), README và ba-profile.md</span>
+</footer>
+
+</div>
+</body>
+</html>
